@@ -1,0 +1,46 @@
+:root {
+  --bg: #f8faf9;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eef3f0;
+  --fg: #0b130e;
+  --fg-muted: #445a4c;
+  --fg-subtle: #6e8476;
+  --border: #d8e2dc;
+  --primary: #0a5c36;
+  --primary-hover: #084b2c;
+  --primary-fg: #ffffff;
+  --accent: #d4af37;
+  --accent-fg: #0b130e;
+  --danger: #b91c1c;
+  --success: #15803d;
+  --warning: #b45309;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.dark {
+  --bg: #0b130e;
+  --bg-elevated: #121c15;
+  --bg-subtle: #1b2920;
+  --fg: #f8faf9;
+  --fg-muted: #c5d2ca;
+  --fg-subtle: #9db0a4;
+  --border: #2a3b30;
+  --primary: #2d945b;
+  --primary-hover: #56b47e;
+  --primary-fg: #06130b;
+  --accent: #d4af37;
+  --accent-fg: #0b130e;
+  --danger: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

@@ -1,0 +1,1074 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BusinessType {
+  salon
+  hotel
+  cosmetics
+  retail
+}
+
+enum TierSlug {
+  free
+  basic
+  premium
+  lifetime
+}
+
+enum StaffRole {
+  owner
+  manager
+  cashier
+  kitchen
+  accountant
+}
+
+enum OrderState {
+  placed
+  confirmed
+  preparing
+  ready
+  out_for_delivery
+  delivered
+  paid
+  closed
+  cancelled
+}
+
+enum ProductKind {
+  product
+  service
+  bundle
+  gift_card
+}
+
+enum FulfillmentMode {
+  dine_in
+  pickup
+  delivery
+}
+
+enum PaymentMethod {
+  stk
+  manual
+  cash
+  card
+}
+
+enum PaymentStatus {
+  pending
+  confirmed
+  failed
+  cancelled
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  arrived
+  in_progress
+  completed
+  no_show
+  cancelled
+}
+
+enum DebtStatus {
+  open
+  partial
+  cleared
+}
+
+enum ReferralStatus {
+  pending
+  counted
+  flagged
+  rejected
+}
+
+enum DigitalOrderStatus {
+  pending_payment
+  paid
+  link_sent
+  expired
+}
+
+model Store {
+  id                     String          @id @default(uuid()) @db.Uuid
+  slug                   String          @unique
+  name                   String
+  businessType           BusinessType
+  tierSlug               TierSlug        @default(free)
+  isCompanyStore         Boolean         @default(false)
+  isDirectoryListed      Boolean         @default(false)
+  graceStartedAt         DateTime        @default(now())
+  graceEndsAt            DateTime
+  lockedAt               DateTime?
+  storefrontPausedAt     DateTime?
+  onboardingSurveyId     String?         @db.Uuid
+  onboardingAnswers      Json?
+  billingPhone           String?
+  locationText           String?
+  referralCode           String?         @unique
+  referredByStoreId      String?         @db.Uuid
+  referralStatus         ReferralStatus?
+  referralCountedAt      DateTime?
+  extraBranchesPurchased Int             @default(0)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  users                  VendorUser[]
+  customers              Customer[]
+  sessions               Session[]
+  settings               StoreSetting[]
+  resetTokens            PasswordResetToken[]
+  auditLogs              AuditLog[]
+  notifications          Notification[]
+  branches               Branch[]
+  categories             Category[]
+  products               Product[]
+  productImages          ProductImage[]
+  variants               ProductVariant[]
+  stockLogs              StockLog[]
+  suppliers              Supplier[]
+  orders                 Order[]
+  orderItems             OrderItem[]
+  payments               Payment[]
+  bookings               Booking[]
+  tables                 Table[]
+  zones                  DeliveryZone[]
+  queueTickets           QueueTicket[]
+  dailyCloses            DailyClose[]
+  members                Member[]
+  debts                  Debt[]
+  debtLogs               DebtLog[]
+  sheets                 Sheet[]
+  sheetRows              SheetRow[]
+  referralRewards        ReferralReward[]
+  referralFlags          ReferralFlag[]
+  manualDownloads        ManualDownload[]
+  aiConversations        AiConversation[]
+  aiQueueItems           AiQueueItem[]
+  subscriptions          StoreSubscription[]
+  branchTransfers        BranchTransfer[]
+  pushSubscriptions      PushSubscription[]
+  staffBranchAssigns     StaffBranchAssignment[]
+
+  @@index([slug])
+  @@index([businessType, tierSlug])
+}
+
+model VendorUser {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  branchId         String?    @db.Uuid
+  email            String     @unique
+  name             String
+  role             StaffRole  @default(owner)
+  passwordHash     String
+  pinHash          String?
+  pinDeviceId      String?
+  pinFailedCount   Int        @default(0)
+  emailVerifiedAt  DateTime?
+  lastLoginAt      DateTime?
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch           Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  sessions         Session[]
+  resetTokens      PasswordResetToken[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  branchAssigns    StaffBranchAssignment[]
+
+  @@index([storeId])
+  @@index([branchId])
+}
+
+model Customer {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String?
+  phone            String
+  email            String?
+  passwordHash     String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  sessions         Session[]
+  orders           Order[]
+  bookings         Booking[]
+  debts            Debt[]
+
+  @@unique([storeId, phone])
+  @@index([storeId])
+}
+
+model Session {
+  id               String     @id @default(uuid()) @db.Uuid
+  tokenHash        String     @unique
+  storeId          String     @db.Uuid
+  vendorUserId     String?    @db.Uuid
+  customerId       String?    @db.Uuid
+  isAdmin          Boolean    @default(false)
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  ip               String?
+  userAgent        String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  vendorUser       VendorUser? @relation(fields: [vendorUserId], references: [id], onDelete: Cascade)
+  customer         Customer?  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([vendorUserId])
+  @@index([customerId])
+}
+
+model PasswordResetToken {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  vendorUserId     String     @db.Uuid
+  tokenHash        String     @unique
+  expiresAt        DateTime
+  usedAt           DateTime?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  vendorUser       VendorUser @relation(fields: [vendorUserId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([vendorUserId])
+}
+
+model StoreSetting {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  key              String
+  value            Json
+  updatedBy        String?    @db.Uuid
+  updatedAt        DateTime   @updatedAt
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, key])
+  @@index([storeId])
+}
+
+model Branch {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String
+  locationText     String?
+  phone            String?
+  isPrimary        Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  users            VendorUser[]
+  orders           Order[]
+  stockLogs        StockLog[]
+  transfersOut     BranchTransfer[] @relation("FromBranch")
+  transfersIn      BranchTransfer[] @relation("ToBranch")
+  assigns          StaffBranchAssignment[]
+
+  @@index([storeId])
+}
+
+model StaffBranchAssignment {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  vendorUserId     String     @db.Uuid
+  branchId         String     @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  vendorUser       VendorUser @relation(fields: [vendorUserId], references: [id], onDelete: Cascade)
+  branch           Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorUserId, branchId])
+  @@index([storeId])
+}
+
+model Category {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String
+  slug             String
+  sortOrder        Int        @default(0)
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products         Product[]
+
+  @@unique([storeId, slug])
+  @@index([storeId])
+}
+
+model Product {
+  id                  String       @id @default(uuid()) @db.Uuid
+  storeId             String       @db.Uuid
+  categoryId          String?      @db.Uuid
+  name                String
+  slug                String
+  kind                ProductKind  @default(product)
+  description         String?
+  priceKes            Int
+  compareAtPriceKes   Int?
+  costKes             Int?
+  stockQty            Int          @default(0)
+  lowStockThreshold   Int          @default(5)
+  durationMinutes     Int?
+  prepTimeMinutes     Int?
+  soldOut             Boolean      @default(false)
+  isActive            Boolean      @default(true)
+  isFeatured          Boolean      @default(false)
+  comboItemIds        String[]     @default([])
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  store               Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category            Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images              ProductImage[]
+  variants            ProductVariant[]
+  orderItems          OrderItem[]
+  stockLogs           StockLog[]
+  bookingServices     Booking[]
+  queueTickets        QueueTicket[]
+
+  @@unique([storeId, slug])
+  @@index([storeId])
+  @@index([storeId, categoryId])
+}
+
+model ProductImage {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  productId        String     @db.Uuid
+  url              String
+  alt              String?
+  sortOrder        Int        @default(0)
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product          Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, productId])
+}
+
+model ProductVariant {
+  id                 String     @id @default(uuid()) @db.Uuid
+  storeId            String     @db.Uuid
+  productId          String     @db.Uuid
+  name               String
+  sku                String?
+  priceKes           Int
+  costKes            Int?
+  stockQty           Int        @default(0)
+  lowStockThreshold  Int        @default(5)
+  expiryDate         DateTime?
+  isActive           Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  store              Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product            Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems         OrderItem[]
+  stockLogs          StockLog[]
+
+  @@index([storeId, productId])
+}
+
+model Supplier {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String
+  phone            String?
+  email            String?
+  note             String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  stockLogs        StockLog[]
+
+  @@index([storeId])
+}
+
+model StockLog {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  branchId         String?    @db.Uuid
+  productId        String     @db.Uuid
+  variantId        String?    @db.Uuid
+  supplierId       String?    @db.Uuid
+  delta            Int
+  reason           String
+  unitCostKes      Int?
+  actorId          String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch           Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  product          Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  supplier         Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@index([storeId, productId])
+}
+
+model BranchTransfer {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  fromBranchId     String     @db.Uuid
+  toBranchId       String     @db.Uuid
+  productId        String     @db.Uuid
+  variantId        String?    @db.Uuid
+  quantity         Int
+  status           String     @default("completed")
+  note             String?
+  actorId          String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  fromBranch       Branch     @relation("FromBranch", fields: [fromBranchId], references: [id], onDelete: Cascade)
+  toBranch         Branch     @relation("ToBranch", fields: [toBranchId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}
+
+model Order {
+  id                    String          @id @default(uuid()) @db.Uuid
+  storeId               String          @db.Uuid
+  branchId              String?         @db.Uuid
+  customerId            String?         @db.Uuid
+  memberId              String?         @db.Uuid
+  orderNumber           Int
+  state                 OrderState      @default(placed)
+  fulfillmentMode       FulfillmentMode @default(pickup)
+  tableNumber           Int?
+  deliveryLocationText  String?
+  customerName          String?
+  customerPhone         String?
+  subtotalKes           Int             @default(0)
+  discountKes           Int             @default(0)
+  deliveryFeeKes        Int             @default(0)
+  totalKes              Int             @default(0)
+  paid                  Boolean         @default(false)
+  closedAt              DateTime?
+  cancelledAt           DateTime?
+  cancelReason          String?
+  notes                 String?
+  createdByVendorUserId String?         @db.Uuid
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  store                 Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch                Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customer              Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items                 OrderItem[]
+  payments              Payment[]
+
+  @@unique([storeId, orderNumber])
+  @@index([storeId, state])
+  @@index([storeId, createdAt])
+}
+
+model OrderItem {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  orderId          String     @db.Uuid
+  productId        String     @db.Uuid
+  variantId        String?    @db.Uuid
+  nameSnapshot     String
+  variantSnapshot  String?
+  unitPriceKes     Int
+  unitCostKes      Int?
+  quantity         Int
+  notes            String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  order            Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product          Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, orderId])
+}
+
+model Payment {
+  id                    String        @id @default(uuid()) @db.Uuid
+  storeId               String        @db.Uuid
+  orderId               String?       @db.Uuid
+  purpose               String
+  method                PaymentMethod
+  status                PaymentStatus @default(pending)
+  amountKes             Int
+  phone                 String?
+  accountReference      String?
+  merchantRequestId     String?
+  checkoutRequestId     String?       @unique
+  mpesaReceiptNumber    String?       @unique
+  resultCode            Int?
+  resultDesc            String?
+  confirmedByVendorId   String?       @db.Uuid
+  confirmedAt           DateTime?
+  rawCallback           Json?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  store                 Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  order                 Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@index([storeId, orderId])
+}
+
+model Booking {
+  id               String        @id @default(uuid()) @db.Uuid
+  storeId          String        @db.Uuid
+  customerId       String?       @db.Uuid
+  serviceProductId String        @db.Uuid
+  providerStaffId  String?       @db.Uuid
+  customerName     String
+  customerPhone    String
+  startsAt         DateTime
+  durationMinutes  Int
+  status           BookingStatus @default(pending)
+  depositKes       Int           @default(0)
+  notes            String?
+  cancelReason     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  store            Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customer         Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  serviceProduct   Product       @relation(fields: [serviceProductId], references: [id], onDelete: Restrict)
+
+  @@index([storeId, startsAt])
+  @@index([storeId, status])
+}
+
+model DeliveryZone {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String
+  deliveryFeeKes   Int        @default(0)
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model Table {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  label            String
+  seats            Int        @default(4)
+  zoneId           String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, label])
+  @@index([storeId])
+}
+
+model QueueTicket {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  ticketNumber     Int
+  customerName     String
+  customerPhone    String
+  serviceProductId String?    @db.Uuid
+  providerStaffId  String?    @db.Uuid
+  status           String     @default("waiting")
+  createdAt        DateTime   @default(now())
+  calledAt         DateTime?
+  completedAt      DateTime?
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  serviceProduct   Product?   @relation(fields: [serviceProductId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, status])
+}
+
+model DailyClose {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  businessDate     String
+  countedCashKes   Int
+  expectedCashKes  Int        @default(0)
+  differenceKes    Int        @default(0)
+  notes            String?
+  closedByUserId   String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, businessDate])
+  @@index([storeId])
+}
+
+model Member {
+  id                      String     @id @default(uuid()) @db.Uuid
+  storeId                 String     @db.Uuid
+  name                    String
+  phone                   String
+  email                   String?
+  discountPercentOverride Int?
+  loyaltyPunches          Int        @default(0)
+  isActive                Boolean    @default(true)
+  notes                   String?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  store                   Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, phone])
+  @@index([storeId])
+}
+
+model Debt {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  customerId       String?    @db.Uuid
+  memberId         String?    @db.Uuid
+  customerName     String
+  customerPhone    String
+  amountKes        Int
+  paidKes          Int        @default(0)
+  status           DebtStatus @default(open)
+  dueDate          DateTime?
+  note             String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customer         Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  logs             DebtLog[]
+
+  @@index([storeId, status])
+  @@index([storeId, createdAt])
+}
+
+model DebtLog {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  debtId           String     @db.Uuid
+  amountKes        Int
+  method           String
+  reference        String?
+  reason           String?
+  actorId          String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  debt             Debt       @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, debtId])
+}
+
+model Sheet {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  name             String
+  description      String?
+  columns          Json
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  rows             SheetRow[]
+
+  @@index([storeId])
+}
+
+model SheetRow {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  sheetId          String     @db.Uuid
+  values           Json
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  sheet            Sheet      @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, sheetId])
+}
+
+model AuditLog {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  actorId          String?    @db.Uuid
+  actorType        String
+  action           String
+  entityType       String?
+  entityId         String?
+  before           Json?
+  after            Json?
+  reason           String?
+  ip               String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  actor            VendorUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@index([storeId, action])
+}
+
+model Notification {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  userId           String?    @db.Uuid
+  type             String
+  title            String
+  body             String
+  data             Json?
+  readAt           DateTime?
+  pushedAt         DateTime?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user             VendorUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+  @@index([userId, readAt])
+}
+
+model PushSubscription {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  userId           String?    @db.Uuid
+  endpoint         String     @unique
+  p256dh           String
+  auth             String
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model ReferralReward {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  milestone        Int
+  freeDays         Int
+  appliedAt        DateTime   @default(now())
+  reversedAt       DateTime?
+  reversalReason   String?
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, milestone])
+  @@index([storeId])
+}
+
+model ReferralFlag {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  referredStoreId  String?    @db.Uuid
+  signals          Json
+  status           String     @default("pending")
+  reviewedBy       String?    @db.Uuid
+  reviewedAt       DateTime?
+  reviewReason     String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model StoreSubscription {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  tierSlug         TierSlug
+  billingCycle     String
+  amountKes        Int
+  startsAt         DateTime
+  endsAt           DateTime?
+  paymentId        String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}
+
+model ManualDownload {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  manualSlug       String
+  downloadedAt     DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model AiConversation {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  surface          String
+  locale           String     @default("en")
+  question         String
+  matchedQaId      String?    @db.Uuid
+  confidence       Float?
+  answer           String?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}
+
+model AiQueueItem {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  question         String
+  locale           String     @default("en")
+  surface          String
+  status           String     @default("pending")
+  answer           String?
+  answeredBy       String?    @db.Uuid
+  answeredAt       DateTime?
+  createdAt        DateTime   @default(now())
+
+  store            Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, status])
+}
+
+model SurveyVersion {
+  id               String     @id @default(uuid()) @db.Uuid
+  version          Int        @unique
+  title            String
+  questions        Json
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+}
+
+model TierConfig {
+  id                    String     @id @default(uuid()) @db.Uuid
+  slug                  String     @unique
+  name                  String
+  priceMonthlyKes       Int
+  priceAnnualKes        Int
+  priceLifetimeKes      Int?
+  annualFreeMonths      Int        @default(2)
+  limits                Json
+  perTypeLimits         Json
+  features              Json
+  isActive              Boolean    @default(true)
+  sortOrder             Int        @default(0)
+  updatedAt             DateTime   @updatedAt
+}
+
+model AddonConfig {
+  id               String     @id @default(uuid()) @db.Uuid
+  key              String     @unique
+  name             String
+  description      String?
+  priceMonthlyKes  Int
+  isActive         Boolean    @default(true)
+  updatedAt        DateTime   @updatedAt
+}
+
+model FeatureFlag {
+  id               String     @id @default(uuid()) @db.Uuid
+  key              String     @unique
+  description      String?
+  enabledForAll    Boolean    @default(false)
+  enabledStoreIds  String[]   @default([])
+  enabledTiers     String[]   @default([])
+  updatedAt        DateTime   @updatedAt
+}
+
+model Manual {
+  id               String     @id @default(uuid()) @db.Uuid
+  slug             String     @unique
+  title            String
+  chapterKey       String
+  version          String     @default("1.0.0")
+  summary          String?
+  contentMarkdown  String
+  scope            Json
+  extraLinks       Json       @default("[]")
+  isPublished      Boolean    @default(false)
+  publishedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model AiQaEntry {
+  id               String     @id @default(uuid()) @db.Uuid
+  question         String
+  answer           String
+  category         String     @default("general")
+  businessTypes    String[]   @default([])
+  tiers            String[]   @default([])
+  locale           String     @default("en")
+  isMoneyOrPolicy  Boolean    @default(false)
+  isVerified       Boolean    @default(false)
+  isApproved       Boolean    @default(false)
+  embedding        Unsupported("vector(1536)")?
+  usageCount       Int        @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model BlogPost {
+  id               String     @id @default(uuid()) @db.Uuid
+  slug             String     @unique
+  title            String
+  excerpt          String?
+  contentMarkdown  String
+  coverImageUrl    String?
+  tags             String[]   @default([])
+  isPublished      Boolean    @default(false)
+  isPlaceholder    Boolean    @default(false)
+  seoTitle         String?
+  seoDescription   String?
+  publishedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Testimonial {
+  id               String     @id @default(uuid()) @db.Uuid
+  authorName       String
+  businessName     String?
+  locationText     String?
+  quote            String
+  rating           Int        @default(5)
+  isPublished      Boolean    @default(false)
+  isPlaceholder    Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+}
+
+model StoreReview {
+  id               String     @id @default(uuid()) @db.Uuid
+  storeId          String     @db.Uuid
+  customerName     String
+  rating           Int
+  comment          String?
+  isPublished      Boolean    @default(false)
+  isPlaceholder    Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+
+  @@index([storeId])
+}
+
+model HomepageConfig {
+  id                    String     @id @default(uuid()) @db.Uuid
+  heroEyebrow           String?
+  heroHeadline          String
+  heroSubheadline       String
+  primaryCtaLabel       String     @default("Start free")
+  primaryCtaUrl         String     @default("/register")
+  secondaryCtaLabel     String?
+  secondaryCtaUrl       String?
+  trustBadges           String[]   @default([])
+  counters              Json       @default("[]")
+  updatedAt             DateTime   @updatedAt
+}
+
+model AdsConfig {
+  id               String     @id @default(uuid()) @db.Uuid
+  adsenseClientId  String?
+  adsenseSlotId    String?
+  customSnippet    String?
+  isEnabled        Boolean    @default(false)
+  updatedAt        DateTime   @updatedAt
+}
+
+model DigitalProduct {
+  id               String     @id @default(uuid()) @db.Uuid
+  slug             String     @unique
+  title            String
+  description      String
+  priceKes         Int
+  fileName         String
+  storagePath      String
+  linkTtlHours     Int        @default(48)
+  maxDownloads     Int        @default(5)
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model DigitalProductOrder {
+  id               String             @id @default(uuid()) @db.Uuid
+  productId        String             @db.Uuid
+  customerName     String
+  customerPhone    String
+  customerEmail    String
+  status           DigitalOrderStatus @default(pending_payment)
+  paymentMethod    PaymentMethod
+  paymentId        String?            @db.Uuid
+  signedToken      String?            @unique
+  tokenExpiresAt   DateTime?
+  downloadCount    Int                @default(0)
+  createdAt        DateTime           @default(now())
+}
+
+model Broadcast {
+  id                   String     @id @default(uuid()) @db.Uuid
+  title                String
+  body                 String
+  ctaLabel             String?
+  ctaUrl               String?
+  audienceTier         String?
+  audienceBusinessType String?
+  sendEmail            Boolean    @default(false)
+  sendInApp            Boolean    @default(true)
+  sentAt               DateTime?
+  createdAt            DateTime   @default(now())
+}
+
+model AdminSecurityConfig {
+  id                 String     @id @default(uuid()) @db.Uuid
+  adminEmail         String
+  adminPasswordHash  String
+  totpSecret         String?
+  totpEnabled        Boolean    @default(false)
+  maxLoginAttempts   Int        @default(5)
+  lockoutMinutes     Int        @default(15)
+  updatedAt          DateTime   @updatedAt
+}
+
+model DictionaryEntry {
+  id               String     @id @default(uuid()) @db.Uuid
+  key              String
+  locale           String     @default("en")
+  value            String
+  updatedAt        DateTime   @updatedAt
+
+  @@unique([key, locale])
+  @@index([locale])
+}
+
+model GlobalSetting {
+  id               String     @id @default(uuid()) @db.Uuid
+  key              String     @unique
+  value            Json
+  updatedAt        DateTime   @updatedAt
+}

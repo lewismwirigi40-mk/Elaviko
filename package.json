@@ -1,0 +1,32 @@
+{
+  "name": "elaviko",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:api": "pnpm --filter @elaviko/api dev",
+    "dev:web": "pnpm --filter @elaviko/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @elaviko/tests test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate": "pnpm --filter @elaviko/db migrate:dev",
+    "db:deploy": "pnpm --filter @elaviko/db migrate:deploy",
+    "db:seed": "pnpm --filter @elaviko/db seed",
+    "db:studio": "pnpm --filter @elaviko/db studio",
+    "db:reset": "pnpm --filter @elaviko/db reset"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "prettier": "3.3.3",
+    "eslint": "9.12.0",
+    "@types/node": "22.7.5"
+  }
+}
