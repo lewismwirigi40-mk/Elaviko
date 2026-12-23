@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3688",
-    "build": "next build",
+    "build": "pnpm --filter @elaviko/db generate && next build",
     "start": "next start -p 3688",
     "typecheck": "tsc --noEmit",
     "lint": "next lint"

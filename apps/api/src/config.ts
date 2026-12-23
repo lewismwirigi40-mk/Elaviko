@@ -10,7 +10,7 @@ loadEnv({ path: resolve(__dirname, "../../../.env") });
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_TZ: z.string().default(APP_TIMEZONE),
-  API_PORT: z.coerce.number().int().default(5688),
+    API_PORT: z.coerce.number().int().default(10000),
   WEB_PORT: z.coerce.number().int().default(3688),
   API_URL: z.string().url().default("http://localhost:5688"),
   WEB_URL: z.string().url().default("http://localhost:3688"),

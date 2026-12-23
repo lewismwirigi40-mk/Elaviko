@@ -18,7 +18,6 @@ export async function seedCompanyStore(): Promise<void> {
         accentColor: "#D4AF37",
         tagline: "Sell. Manage. Grow.",
         about:
-                  about:
           "Official Elaviko Store — premium tools and digital guides for East African businesses. Powered by Meridian smartOS.",
       },
     },
