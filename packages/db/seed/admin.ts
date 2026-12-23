@@ -22,10 +22,10 @@ export async function seedAdmin(): Promise<void> {
   let companyStoreId: string;
 
   if (!existing) {
-    const companyStore = await serviceDb.store.create({
+       const companyStore = await serviceDb.store.create({
       data: {
         slug: "meridian",
-        name: "Meridian smartOS",
+        name: "Elaviko Store",
         businessType: "retail",
         tierSlug: "lifetime",
         isCompanyStore: true,

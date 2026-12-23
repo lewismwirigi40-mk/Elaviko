@@ -8,7 +8,7 @@ export default function CompanyLayout({ children }: { children: React.ReactNode 
       <header className="border-b border-[var(--border)] bg-[var(--bg-elevated)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link href="/company" className="text-lg font-extrabold text-[var(--primary)]">
-            Meridian smartOS Store
+            Elaviko Store
           </Link>
           <div className="flex items-center gap-2">
             <LanguageToggle />
